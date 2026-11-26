@@ -2,7 +2,8 @@ name: Integrar botoes CMS
 
 on:
   push:
-    branches: [mysql]
+    branches:
+      - mysql
   workflow_dispatch:
 
 permissions:
@@ -10,7 +11,6 @@ permissions:
 
 jobs:
   integrate:
-    if: ${{ !startsWith(github.event.head_commit.message, 'chore: integrate CMS UI') }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -19,8 +19,7 @@ jobs:
           ref: mysql
           fetch-depth: 0
 
-      - name: Integrar cms-ui.js no painel.html
-        shell: bash
+      - name: Integrar script no painel
         run: |
           node <<'NODE'
           const fs = require('fs');
@@ -28,22 +27,23 @@ jobs:
           let html = fs.readFileSync(file, 'utf8');
           const tag = '<script src="cms-ui.js"></script>';
           if (!html.includes(tag)) {
-            const closing = /<\\/body>/i;
-            if (!closing.test(html)) throw new Error('painel.html sem fechamento body');
-            html = html.replace(closing, `    ${tag}\\n</body>`);
+            const index = html.toLowerCase().lastIndexOf('</body>');
+            if (index < 0) throw new Error('painel.html sem fechamento body');
+            html = html.slice(0, index) + `    ${tag}\\n` + html.slice(index);
             fs.writeFileSync(file, html, 'utf8');
           }
           NODE
 
-      - name: Validar arquivos JavaScript
+      - name: Validar JavaScript
         run: |
           node --check cms-ui.js
           node --check server.js
 
-      - name: Commitar integração
+      - name: Commitar somente se mudou
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add painel.html
-          git diff --cached --quiet || git commit -m "chore: integrate CMS UI"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "chore: integrate CMS UI"
           git push origin mysql
