@@ -1,4 +1,4 @@
-name: Integrar botões CMS
+name: Integrar botoes CMS
 
 on:
   push:
@@ -13,22 +13,37 @@ jobs:
     if: ${{ !startsWith(github.event.head_commit.message, 'chore: integrate CMS UI') }}
     runs-on: ubuntu-latest
     steps:
-      - name: Baixar código
+      - name: Checkout
         uses: actions/checkout@v4
         with:
           ref: mysql
           fetch-depth: 0
 
-      - name: Aplicar inclusão da interface CMS
-        run: node scripts/apply-cms-ui.js
+      - name: Integrar cms-ui.js no painel.html
+        shell: bash
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const file = 'painel.html';
+          let html = fs.readFileSync(file, 'utf8');
+          const tag = '<script src="cms-ui.js"></script>';
+          if (!html.includes(tag)) {
+            const closing = /<\\/body>/i;
+            if (!closing.test(html)) throw new Error('painel.html sem fechamento body');
+            html = html.replace(closing, `    ${tag}\\n</body>`);
+            fs.writeFileSync(file, html, 'utf8');
+          }
+          NODE
 
-      - name: Validar JavaScript do módulo CMS
-        run: node --check cms-ui.js
+      - name: Validar arquivos JavaScript
+        run: |
+          node --check cms-ui.js
+          node --check server.js
 
       - name: Commitar integração
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add painel.html cms-ui.js scripts/apply-cms-ui.js
+          git add painel.html
           git diff --cached --quiet || git commit -m "chore: integrate CMS UI"
           git push origin mysql
