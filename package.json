@@ -3,11 +3,12 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "start": "node configure-remotes.js"
+    "start": "node server.js"
   },
   "dependencies": {
     "express": "^5.1.0",
     "multer": "^2.0.2",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "mysql2": "^3.14.1"
   }
 }
