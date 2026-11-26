@@ -1,0 +1,34 @@
+name: Integrar botões CMS
+
+on:
+  push:
+    branches: [mysql]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  integrate:
+    if: ${{ !startsWith(github.event.head_commit.message, 'chore: integrate CMS UI') }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código
+        uses: actions/checkout@v4
+        with:
+          ref: mysql
+          fetch-depth: 0
+
+      - name: Aplicar inclusão da interface CMS
+        run: node scripts/apply-cms-ui.js
+
+      - name: Validar JavaScript do módulo CMS
+        run: node --check cms-ui.js
+
+      - name: Commitar integração
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add painel.html cms-ui.js scripts/apply-cms-ui.js
+          git diff --cached --quiet || git commit -m "chore: integrate CMS UI"
+          git push origin mysql
