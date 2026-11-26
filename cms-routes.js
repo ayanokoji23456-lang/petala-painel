@@ -18,7 +18,11 @@ function validateContent(type, value) {
 }
 
 function registerCmsRoutes(app, pool, requireSession) {
-  const auth = requireSession || ((request, response, next) => next());
+  if (typeof requireSession !== 'function') {
+    throw new Error('Middleware de autenticação obrigatório para as rotas CMS.');
+  }
+
+  const auth = requireSession;
 
   app.get('/api/cms/drafts', auth, async (request, response) => {
     try {
