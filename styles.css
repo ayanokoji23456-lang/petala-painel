@@ -402,6 +402,71 @@ img {
             box-shadow: 0 5px 14px rgba(0,0,0,.22);
         }
 
+        .banner-highlights {
+            position: relative;
+            z-index: 2;
+            width: min(1508px, calc(100% - 5.5rem));
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.1rem;
+            margin: -56px auto 2.2rem;
+        }
+
+        .highlight-card {
+            min-width: 0;
+            min-height: 154px;
+            display: grid;
+            grid-template-columns: minmax(110px, 36%) minmax(0, 1fr);
+            align-items: center;
+            padding: 1.1rem 1.35rem;
+            border-radius: 22px;
+            background: #fff6e8;
+            box-shadow: 0 7px 22px rgba(43, 48, 37, .13);
+        }
+
+        .highlight-icon {
+            min-height: 108px;
+            display: grid;
+            place-items: center;
+            border-right: 1px solid #9a7652;
+            color: #506d54;
+            font-size: clamp(3.2rem, 5vw, 5rem);
+        }
+
+        .hours-icon svg {
+            width: clamp(64px, 7vw, 92px);
+            fill: none;
+            stroke: #506d54;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 3;
+        }
+
+        .highlight-copy {
+            padding-left: 1.35rem;
+        }
+
+        .highlight-copy h2 {
+            margin: 0 0 .25rem;
+            color: #294b34;
+            font-size: clamp(1rem, 1.45vw, 1.3rem);
+            line-height: 1.25;
+            text-align: left;
+            text-transform: none;
+        }
+
+        .highlight-copy p {
+            margin: 0;
+            font-size: clamp(.9rem, 1.15vw, 1.05rem);
+            line-height: 1.45;
+        }
+
+        .highlight-copy .highlight-note,
+        .closed-label {
+            color: #c7332b;
+            font-weight: 700;
+        }
+
  .page-section {
             display: none; 
         }
@@ -634,6 +699,23 @@ img {
                 max-width: none;
                 min-height: 42px;
             }
+            .banner-highlights {
+                width: calc(100% - 24px);
+                grid-template-columns: 1fr;
+                gap: .75rem;
+                margin: -34px auto 1.5rem;
+            }
+            .highlight-card {
+                min-height: 0;
+                grid-template-columns: 54px minmax(0, 1fr);
+                padding: .9rem .8rem;
+                border-radius: 17px;
+            }
+            .highlight-icon { min-height: 88px; font-size: 2.5rem; }
+            .hours-icon svg { width: 54px; }
+            .highlight-copy { padding-left: .8rem; }
+            .highlight-copy h2 { font-size: 1rem; }
+            .highlight-copy p { font-size: .84rem; }
             h2 { font-size: 1.6rem; }
             .paragrafo-grande { font-size: 1.05rem; }
             .bloco-promo { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
