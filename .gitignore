@@ -1,0 +1,6 @@
+.env
+.env.*
+!.env.example
+/painel.pin
+/.petala-data/
+/node_modules/

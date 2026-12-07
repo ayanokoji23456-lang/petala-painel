@@ -19,7 +19,7 @@
                 <label for="login-pin">PIN de acesso</label>
                 <input id="login-pin" type="password" inputmode="numeric" autocomplete="current-password" required>
                 <button class="button button-primary" type="submit">Entrar no painel</button>
-                <small class="login-hint">PIN inicial: 1234. Altere-o depois do primeiro acesso.</small>
+                <small class="login-hint">Use o PIN definido em PANEL_PIN nas variáveis do servidor (mínimo de 12 caracteres).</small>
                 <p id="login-error" class="error-message" role="alert"></p>
             </form>
         </div>
@@ -112,11 +112,11 @@
                         <label><input type="checkbox" data-check="description"> Descrição foi revisada</label>
                         <label><input type="checkbox" data-check="price"> Preço está atualizado</label>
                         <label><input type="checkbox" data-check="images"> Imagem está nítida</label>
-                        <label><input type="checkbox" data-check="publish"> Site atualizado foi baixado e publicado</label>
+                        <label><input type="checkbox" data-check="publish"> Publicação do site foi concluída</label>
                     </div>
                     <div class="help-note">
                         <strong>Como publicar</strong>
-                        <p>Na hospedagem, as alterações são salvas no catálogo do site. Use <b>Baixar site atualizado</b> para gerar um ZIP completo com as páginas e imagens.</p>
+                        <p>As alterações são publicadas nos repositórios do painel e do site quando os destinos Git ou as variáveis de integração do GitHub estão configurados no servidor.</p>
                     </div>
                 </aside>
             </section>

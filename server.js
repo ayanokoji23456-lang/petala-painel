@@ -12,7 +12,6 @@ const execGit = promisify(execFile);
 const ROOT = __dirname;
 const CATALOG_FILE = path.join(ROOT, 'produtos.json');
 const UPLOAD_DIR = path.join(ROOT, 'floricultura files');
-const PIN_FILE = path.join(ROOT, 'painel.pin');
 const PUBLIC_SITE_EXCLUDED = new Set([
     '.git',
     '.petala-data',
@@ -38,7 +37,11 @@ const PUBLIC_SITE_EXCLUDED = new Set([
 ]);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
-let panelPin = process.env.PANEL_PIN || '1234';
+const panelPin = process.env.PANEL_PIN || '';
+if (panelPin.length < 12) {
+    console.error('Configure PANEL_PIN com pelo menos 12 caracteres nas variáveis do servidor.');
+    process.exit(1);
+}
 const sessions = new Map();
 let publicationQueue = Promise.resolve();
 const app = express();
@@ -208,7 +211,6 @@ async function publishStaticSiteWithGitHubApi() {
     const { siteRepo, branch } = getGitHubTargetConfig();
     const publicFiles = await collectPublicFiles(ROOT);
     for (const { fullPath, relativePath } of publicFiles) {
-        if (relativePath === 'produtos.json') continue;
         await upsertGithubFile(siteRepo, relativePath, fullPath, branch, 'Atualiza site pelo painel');
     }
     return { ok: true, message: 'Site estático publicado no repositório do GitHub Pages.' };
@@ -450,27 +452,8 @@ app.post('/api/convert-images', requireSession, async (request, response) => {
         response.status(500).json({ ok: false, error: error.message });
     }
 });
-app.post('/api/change-pin', requireSession, async (request, response) => {
-    if (process.env.PANEL_PIN) {
-        return response.status(400).json({ error: 'O PIN é controlado pela variável PANEL_PIN. Altere essa configuração para trocar o PIN.' });
-    }
-    if (request.body.current !== panelPin) {
-        return response.status(401).json({ error: 'PIN atual incorreto.' });
-    }
-
-    const nextPin = String(request.body.next || '');
-    if (nextPin.length < 4) {
-        return response.status(400).json({ error: 'O novo PIN precisa ter pelo menos 4 caracteres.' });
-    }
-
-    try {
-        await fs.writeFile(PIN_FILE, nextPin, { encoding: 'utf8', mode: 0o600 });
-    } catch {
-        return response.status(500).json({ error: 'Não foi possível salvar o novo PIN.' });
-    }
-
-    panelPin = nextPin;
-    response.json({ ok: true });
+app.post('/api/change-pin', requireSession, (request, response) => {
+    response.status(400).json({ error: 'Altere PANEL_PIN nas variáveis do app Hostinger e reinicie o servidor.' });
 });
 
 app.use((error, request, response, next) => {
@@ -479,9 +462,6 @@ app.use((error, request, response, next) => {
 });
 
 fs.mkdir(UPLOAD_DIR, { recursive: true }).then(async () => {
-    if (!process.env.PANEL_PIN) {
-        try { panelPin = (await fs.readFile(PIN_FILE, 'utf8')).trim() || panelPin; } catch {}
-    }
     app.listen(PORT, HOST, () => {
         const addresses = Object.values(os.networkInterfaces()).flat().filter((address) => address && address.family === 'IPv4' && !address.internal).map((address) => `http://${address.address}:${PORT}`);
         console.log(`Pétala disponível em http://localhost:${PORT}`);

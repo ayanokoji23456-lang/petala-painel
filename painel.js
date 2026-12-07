@@ -478,6 +478,11 @@ async function saveSignature(event) {
 }
 
 async function changePin() {
+    if (BACKEND_MODE) {
+        window.alert('Para trocar o PIN, atualize PANEL_PIN nas variáveis do app Hostinger e reinicie o servidor.');
+        return;
+    }
+
     const current = window.prompt('Digite o PIN atual:');
     const next = window.prompt('Digite o novo PIN (mínimo de 4 caracteres):');
     if (!current || !next || next.length < 4) return;
