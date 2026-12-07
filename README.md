@@ -13,6 +13,7 @@ Configure estas variáveis no app Node.js do painel (`painel.conextech.net`):
 - `GITHUB_BRANCH`: `main` (opcional no modo de publicação via API).
 
 O app usa `npm start` (`node configure-remotes.js`). Se a hospedagem disponibilizar um checkout Git com credenciais de escrita para ambos os repositórios, a publicação também pode usar esses remotos. Para desativar publicação automática, defina `AUTO_PUBLISH=0`.
+Sem `PANEL_PIN` válido, o servidor continua no ar, mas o login do painel retorna HTTP 503 e permanece bloqueado.
 
 Depois de definir ou trocar `PANEL_PIN`, reinicie o app Node. Não envie PINs ou tokens por chat, nem os coloque em arquivos versionados. Como versões anteriores do repositório incluíram arquivos de PIN, troque qualquer PIN que já tenha sido usado e considere o histórico Git como público.
 

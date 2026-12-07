@@ -38,10 +38,6 @@ const PUBLIC_SITE_EXCLUDED = new Set([
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 const panelPin = process.env.PANEL_PIN || '';
-if (panelPin.length < 12) {
-    console.error('Configure PANEL_PIN com pelo menos 12 caracteres nas variáveis do servidor.');
-    process.exit(1);
-}
 const sessions = new Map();
 let publicationQueue = Promise.resolve();
 const app = express();
@@ -400,6 +396,9 @@ async function removeStoredImages(images) {
 }
 
 app.post('/api/login', async (request, response) => {
+    if (panelPin.length < 12) {
+        return response.status(503).json({ error: 'O painel está desativado. Configure PANEL_PIN com pelo menos 12 caracteres no servidor.' });
+    }
     if (request.body.pin !== panelPin) return response.status(401).json({ error: 'PIN incorreto.' });
     const token = crypto.randomBytes(32).toString('hex');
     sessions.set(token, Date.now());
