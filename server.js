@@ -182,6 +182,49 @@ async function upsertGithubFile(repoName, relativePath, sourceFilePath, branch, 
     });
 }
 
+async function publishGithubFilesInCommit(repoName, files, branch, message) {
+    const ref = `heads/${branch.split('/').map(encodeURIComponent).join('/')}`;
+    const reference = await githubRequest(`/repos/${repoName}/git/ref/${ref}`);
+    const parentSha = reference?.object?.sha;
+    if (!parentSha) throw new Error(`Não foi possível localizar a branch ${branch} em ${repoName}.`);
+
+    const parentCommit = await githubRequest(`/repos/${repoName}/git/commits/${parentSha}`);
+    const treeEntries = [];
+    for (const { fullPath, relativePath } of files) {
+        const content = await fs.readFile(fullPath);
+        const blob = await githubRequest(`/repos/${repoName}/git/blobs`, {
+            method: 'POST',
+            body: JSON.stringify({ content: content.toString('base64'), encoding: 'base64' }),
+            headers: { 'Content-Type': 'application/json' }
+        });
+        treeEntries.push({
+            path: relativePath,
+            mode: '100644',
+            type: 'blob',
+            sha: blob.sha
+        });
+    }
+
+    const tree = await githubRequest(`/repos/${repoName}/git/trees`, {
+        method: 'POST',
+        body: JSON.stringify({ base_tree: parentCommit.tree.sha, tree: treeEntries }),
+        headers: { 'Content-Type': 'application/json' }
+    });
+    if (tree.sha === parentCommit.tree.sha) return false;
+
+    const commit = await githubRequest(`/repos/${repoName}/git/commits`, {
+        method: 'POST',
+        body: JSON.stringify({ message, tree: tree.sha, parents: [parentSha] }),
+        headers: { 'Content-Type': 'application/json' }
+    });
+    await githubRequest(`/repos/${repoName}/git/refs/${ref}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ sha: commit.sha, force: false }),
+        headers: { 'Content-Type': 'application/json' }
+    });
+    return true;
+}
+
 async function collectPublicFiles(directory, rootDirectory = directory) {
     const files = [];
     const entries = await fs.readdir(directory, { withFileTypes: true });
@@ -210,10 +253,11 @@ async function publishCatalogWithGitHubApi() {
 async function publishStaticSiteWithGitHubApi() {
     const { siteRepo, branch } = getGitHubTargetConfig();
     const publicFiles = await collectPublicFiles(ROOT);
-    for (const { fullPath, relativePath } of publicFiles) {
-        await upsertGithubFile(siteRepo, relativePath, fullPath, branch, 'Atualiza site pelo painel');
-    }
-    return { ok: true, message: 'Site estático publicado no repositório do GitHub Pages.' };
+    const changed = await publishGithubFilesInCommit(siteRepo, publicFiles, branch, 'Atualiza site pelo painel');
+    return {
+        ok: true,
+        message: changed ? 'Site estático publicado em um único commit.' : 'O site já estava atualizado.'
+    };
 }
 
 async function syncPublicSite(destination) {
