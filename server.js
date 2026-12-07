@@ -40,6 +40,11 @@ const HOST = process.env.HOST || '0.0.0.0';
 const panelPin = process.env.PANEL_PIN || '';
 const sessions = new Map();
 let publicationQueue = Promise.resolve();
+let publicationStatus = {
+    state: 'idle',
+    message: 'Nenhuma publicação solicitada.',
+    updatedAt: null
+};
 const app = express();
 const upload = multer({
     dest: UPLOAD_DIR,
@@ -360,13 +365,42 @@ async function publishChanges() {
 }
 
 function queuePublication() {
-    const publication = publicationQueue.then(publishChanges, publishChanges);
+    publicationStatus = {
+        state: 'queued',
+        message: 'Publicação aguardando na fila.',
+        updatedAt: new Date().toISOString()
+    };
+    const publication = publicationQueue.then(async () => {
+        publicationStatus = {
+            state: 'running',
+            message: 'Publicando alterações nos repositórios.',
+            updatedAt: new Date().toISOString()
+        };
+        const result = await publishChanges();
+        publicationStatus = {
+            state: result.skipped ? 'disabled' : result.ok ? 'published' : 'failed',
+            message: result.message,
+            updatedAt: new Date().toISOString()
+        };
+        return result;
+    }, async (error) => {
+        publicationStatus = {
+            state: 'failed',
+            message: `Falha ao iniciar a publicação: ${errorOutput(error)}`,
+            updatedAt: new Date().toISOString()
+        };
+        return { ok: false, message: publicationStatus.message };
+    });
     publicationQueue = publication.then(() => undefined, () => undefined);
-    return publication;
+    return {
+        ok: true,
+        queued: true,
+        message: 'Catálogo salvo. Publicação iniciada em segundo plano.'
+    };
 }
 
 function setPublicationStatus(response, publication) {
-    const status = publication.skipped ? 'disabled' : publication.ok ? 'published' : 'failed';
+    const status = publication.queued ? 'queued' : publication.skipped ? 'disabled' : publication.ok ? 'published' : 'failed';
     response.setHeader('X-Catalog-Publication', status);
     if (status === 'failed') console.error(publication.message);
 }
@@ -408,6 +442,10 @@ app.post('/api/login', async (request, response) => {
 app.get('/api/status', (request, response) => {
     response.set('Cache-Control', 'no-store');
     response.json({ backend: 'node' });
+});
+app.get('/api/publication-status', requireSession, (request, response) => {
+    response.set('Cache-Control', 'no-store');
+    response.json(publicationStatus);
 });
 
 app.post('/api/logout', requireSession, (request, response) => {
@@ -469,7 +507,7 @@ app.post('/api/product', requireSession, upload.array('images'), async (request,
     response.json(catalog);
 });
 
-app.post('/api/publish', requireSession, async (request, response) => response.json(await queuePublication()));
+app.post('/api/publish', requireSession, (request, response) => response.json(queuePublication()));
 app.post('/api/convert-images', requireSession, async (request, response) => {
     try {
         const catalog = await readCatalog();

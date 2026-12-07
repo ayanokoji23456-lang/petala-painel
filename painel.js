@@ -8,6 +8,7 @@ const DEFAULT_SIGNATURE = { kicker: 'A assinatura Pétala', title: 'Delicadeza e
 let catalog = {};
 let editingImages = [];
 let pendingImageFiles = [];
+let publicationStatusTimer = null;
 
 const $ = (selector) => document.querySelector(selector);
 
@@ -74,6 +75,9 @@ function publicationMessage(response, successMessage) {
     if (!NODE_MODE) return successMessage;
 
     const status = response?.headers.get('X-Catalog-Publication');
+    if (status === 'queued') {
+        return `${successMessage} A publicação foi iniciada em segundo plano.`;
+    }
     if (status === 'failed') {
         return `${successMessage} A publicação remota falhou; confira a configuração dos destinos.`;
     }
@@ -84,6 +88,26 @@ function publicationMessage(response, successMessage) {
         return `${successMessage} Enviado aos destinos configurados.`;
     }
     return successMessage;
+}
+
+function updatePublicationStatus(status) {
+    const messages = {
+        idle: 'Nenhuma publicação solicitada.',
+        queued: 'Publicação aguardando na fila.',
+        running: 'Publicando alterações nos repositórios.',
+        published: status.message,
+        failed: `Falha na publicação: ${status.message}`,
+        disabled: status.message
+    };
+    $('#publish-status').textContent = messages[status.state] || status.message || 'Status de publicação desconhecido.';
+}
+
+async function refreshPublicationStatus() {
+    const response = await fetch(apiUrl('publication-status'), { cache: 'no-store' });
+    if (!response.ok) {
+        throw new Error('Não foi possível consultar o status da publicação.');
+    }
+    updatePublicationStatus(await response.json());
 }
 
 function saveCatalog() {
@@ -260,6 +284,7 @@ function openEditor(productIndex = null) {
     pendingImageFiles = [];
     renderImagePreview();
     $('#delete-product-button').classList.toggle('is-hidden', !product);
+    $('#product-form-status').textContent = '';
     $('#editor-dialog').classList.remove('is-hidden');
     $('#product-title').focus();
 }
@@ -280,28 +305,42 @@ async function saveProduct(event) {
     };
 
     if (BACKEND_MODE) {
-        const old = index === '' ? null : allProducts()[Number(index)];
-        const existingImages = editingImages.filter((image) => !image.startsWith('blob:'));
-        product.imagens = existingImages;
-        const formData = new FormData();
-        formData.append('action', old ? 'update' : 'create');
-        formData.append('category', category);
-        formData.append('oldCategory', old?.category || category);
-        formData.append('oldIndex', old?.index ?? '');
-        formData.append('product', JSON.stringify(product));
-        formData.append('existingImages', JSON.stringify(existingImages));
-        pendingImageFiles.forEach(({ file }) => formData.append('images', file));
-        const response = await fetch(apiUrl('product'), { method: 'POST', body: formData });
-        if (!response.ok) {
-            showStatus('Não foi possível salvar o produto.');
-            return;
-        }
+        const saveButton = $('#product-form button[type="submit"]');
+        saveButton.disabled = true;
+        saveButton.textContent = 'Salvando...';
+        $('#product-form-status').textContent = '';
+        try {
+            const old = index === '' ? null : allProducts()[Number(index)];
+            const existingImages = editingImages.filter((image) => !image.startsWith('blob:'));
+            product.imagens = existingImages;
+            const formData = new FormData();
+            formData.append('action', old ? 'update' : 'create');
+            formData.append('category', category);
+            formData.append('oldCategory', old?.category || category);
+            formData.append('oldIndex', old?.index ?? '');
+            formData.append('product', JSON.stringify(product));
+            formData.append('existingImages', JSON.stringify(existingImages));
+            pendingImageFiles.forEach(({ file }) => formData.append('images', file));
+            const response = await fetch(apiUrl('product'), { method: 'POST', body: formData });
+            if (!response.ok) {
+                const result = await response.json().catch(() => ({}));
+                $('#product-form-status').textContent = result.error || `Não foi possível salvar o produto (HTTP ${response.status}).`;
+                return;
+            }
 
-        catalog = await response.json();
-        closeEditor();
-        render();
-        showStatus(publicationMessage(response, 'Produto salvo e imagem enviada ao servidor.'));
-        return;
+            catalog = await response.json();
+            closeEditor();
+            render();
+            showStatus(publicationMessage(response, 'Produto salvo no painel.'));
+            refreshPublicationStatus().catch((error) => {
+                $('#publish-status').textContent = error.message;
+            });
+        } catch (error) {
+            $('#product-form-status').textContent = `Erro ao salvar o produto: ${error.message || 'Não foi possível conectar ao servidor.'}`;
+        } finally {
+            saveButton.disabled = false;
+            saveButton.textContent = 'Salvar produto';
+        }
     }
 
     if (index !== '') {
@@ -539,6 +578,16 @@ async function setup() {
             await loadCatalog();
             render();
             loadChecklist();
+            refreshPublicationStatus().catch((error) => {
+                $('#publish-status').textContent = error.message;
+            });
+            if (!publicationStatusTimer) {
+                publicationStatusTimer = window.setInterval(() => {
+                    refreshPublicationStatus().catch((error) => {
+                        $('#publish-status').textContent = error.message;
+                    });
+                }, 3000);
+            }
         } catch {
             $('#login-view').classList.remove('is-hidden');
             $('#app-view').classList.add('is-hidden');

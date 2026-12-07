@@ -19,4 +19,4 @@ Depois de definir ou trocar `PANEL_PIN`, reinicie o app Node. Não envie PINs ou
 
 ## Publicação
 
-Ao salvar produtos, listas ou textos da assinatura, o backend publica o catálogo e os arquivos públicos nos destinos configurados. No modo de API do GitHub, os arquivos do site são enviados como blobs e aplicados em uma única árvore e um único commit, evitando disparar uma execução de deploy por arquivo. O botão **Publicar site atualizado** repete a publicação. O painel informa se a publicação falhou; confira os logs do app Hostinger e as permissões dos destinos antes de tentar novamente.
+Ao salvar produtos, listas ou textos da assinatura, o backend grava o catálogo no servidor e inicia a publicação em segundo plano, para que o formulário responda sem esperar o deploy. No modo de API do GitHub, os arquivos do site são enviados como blobs e aplicados em uma única árvore e um único commit, evitando disparar uma execução de deploy por arquivo. O status da publicação aparece no painel; confira os logs do app Hostinger e as permissões dos destinos se houver falha.

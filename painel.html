@@ -116,6 +116,7 @@
                     </div>
                     <div class="help-note">
                         <strong>Como publicar</strong>
+                        <p id="publish-status" role="status">O status da publicação será exibido após entrar no painel.</p>
                         <p>As alterações são publicadas nos repositórios do painel e do site quando os destinos Git ou as variáveis de integração do GitHub estão configurados no servidor.</p>
                     </div>
                 </aside>
@@ -145,6 +146,7 @@
                 <label>Imagens do produto<input id="product-images" type="file" accept="image/*" multiple></label>
                 <div id="image-preview" class="image-preview"></div>
                 <p class="form-note">Imagens escolhidas são guardadas no próprio produto. Para catálogos grandes, prefira imagens WebP leves.</p>
+                <p id="product-form-status" class="error-message" role="alert"></p>
                 <div class="dialog-actions">
                     <button id="delete-product-button" class="button button-danger is-hidden" type="button">Excluir produto</button>
                     <span></span>
