@@ -285,22 +285,20 @@ img {
         .banner {
             position: relative;
             isolation: isolate;
-            min-height: 390px;
-            width: auto;
-            margin: 18px;
-            padding: 4rem 1.5rem;
+            min-height: clamp(390px, 34vw, 500px);
+            width: 100%;
+            margin: 0;
+            padding: 4rem clamp(1.5rem, 5.5vw, 5.5rem);
             overflow: hidden;
-            border-radius: 24px;
             color: #fff;
             text-align: left;
             display: flex;
             align-items: center;
             background:
-                linear-gradient(90deg, rgba(38,45,40,.82) 0%, rgba(38,45,40,.48) 48%, rgba(38,45,40,.08) 78%),
+                linear-gradient(90deg, rgba(27,34,27,.82) 0%, rgba(27,34,27,.64) 34%, rgba(27,34,27,.16) 64%, rgba(27,34,27,.02) 100%),
                 url('banner.webp') no-repeat center 42%;
             background-color: #d7cbb7;
             background-size: 100% 100%, cover;
-            box-shadow: 0 18px 45px rgba(48, 69, 51, .14);
         }
 
         .banner::before {
@@ -315,39 +313,94 @@ img {
         }
 
         .banner-content {
-            width: min(580px, 90%);
-            margin-left: clamp(1rem, 8vw, 8rem);
+            position: relative;
+            z-index: 1;
+            width: min(590px, 52%);
+            margin: 0;
         }
 
         .banner-eyebrow {
-            display: inline-block;
-            margin-bottom: .7rem;
-            font-size: .72rem;
-            font-weight: 700;
-            letter-spacing: .24em;
-            text-transform: uppercase;
-            color: #dfead6;
+            display: none;
         }
 
         .banner h1 {
             font-family: 'Cormorant Garamond', Georgia, serif;
-            font-size: clamp(3rem, 7vw, 6rem);
+            font-size: clamp(2.8rem, 4.1vw, 4.2rem);
             font-weight: 600;
-            line-height: .86;
+            line-height: .94;
             letter-spacing: -.03em;
-            margin-bottom: 1.2rem;
+            margin-bottom: 1rem;
+            max-width: 580px;
             text-transform: none;
             text-shadow: 0 3px 24px rgba(38,45,40,.28);
         }
 
         .banner p {
-            font-size: 1.05rem;
-            max-width: 520px;
-            margin: 0;
+            font-size: clamp(.98rem, 1.25vw, 1.15rem);
+            max-width: 470px;
+            margin: 0 0 1.15rem;
             opacity: .94;
             letter-spacing: .02em;
         }
 
+        .banner-actions {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: .65rem;
+        }
+
+        .banner-action,
+        .banner-address {
+            min-height: 48px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: .55rem;
+            padding: .65rem 1.1rem;
+            border: 2px solid rgba(255,255,255,.82);
+            border-radius: 999px;
+            color: #263b2c;
+            background: #f7c9d5;
+            font-size: .95rem;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,.18);
+        }
+
+        .banner-action svg {
+            width: 21px;
+            height: 21px;
+            flex: 0 0 auto;
+        }
+
+        .banner-action:first-child svg {
+            fill: #42634a;
+        }
+
+        .banner-action:nth-child(2) svg {
+            fill: none;
+            stroke: #42634a;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-width: 2;
+        }
+
+        .banner-address {
+            max-width: 190px;
+            border-color: transparent;
+            border-radius: 14px;
+            background: #fff8ec;
+            font-weight: 600;
+            text-align: left;
+        }
+
+        .banner-action:hover,
+        .banner-address:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 5px 14px rgba(0,0,0,.22);
+        }
 
  .page-section {
             display: none; 
@@ -556,23 +609,31 @@ img {
                 font-size: 0.68rem;
             }
             .banner {
-                width: auto;
-                margin: 8px;
-                padding: 1.5rem 1.25rem;
-                min-height: 140px;
-                border-radius: 16px;
+                width: 100%;
+                margin: 0;
+                padding: 2.5rem 1.25rem 4.5rem;
+                min-height: 420px;
+                border-radius: 0;
                 background-color: #d7cbb7;
                 background-image:
-                    linear-gradient(90deg, rgba(38,45,40,.68) 0%, rgba(38,45,40,.26) 62%, rgba(38,45,40,.08) 100%),
+                    linear-gradient(90deg, rgba(27,34,27,.76) 0%, rgba(27,34,27,.52) 64%, rgba(27,34,27,.18) 100%),
                     url('banner.webp');
-                background-position: center, center 42%;
+                background-position: center, 52% center;
                 background-size: 100% 100%, cover;
                 background-repeat: no-repeat, no-repeat;
             }
-            .banner-content { width: 100%; margin-left: 0; }
+            .banner-content { width: 100%; margin: 0; }
             .banner-eyebrow { display: none; }
-            .banner h1 { font-size: 2.25rem; line-height: 1; margin-bottom: 0; }
-            .banner p { display: none; }
+            .banner h1 { font-size: 2.45rem; line-height: .98; margin-bottom: .9rem; }
+            .banner p { display: block; font-size: 1rem; margin-bottom: 1rem; }
+            .banner-actions { gap: .5rem; }
+            .banner-action { min-height: 44px; padding: .55rem .8rem; font-size: .85rem; }
+            .banner-address {
+                flex: 1 1 100%;
+                justify-content: flex-start;
+                max-width: none;
+                min-height: 42px;
+            }
             h2 { font-size: 1.6rem; }
             .paragrafo-grande { font-size: 1.05rem; }
             .bloco-promo { flex-direction: column; align-items: flex-start; gap: 0.5rem; }
